@@ -1,5 +1,6 @@
 /-
-√2 의 무리성, 산술 핵심(Th)만. Mathlib 없이 Lean 4 코어로.
+√2 의 무리성, 산술 핵심(Th)만. Mathlib 없이 Lean 4 코어로. omega 미사용
+(omega 는 Classical 을 끌어와 배지를 C 로 올린다: v0.2 첫 CI 에서 확인).
   Th : ¬ ∃ q p : ℕ, 0 < q ∧ p·p = 2·(q·q)
 SPN 대응
   L2 parity_cases  : Nat.mod_two_eq_zero_or_one (코어)
@@ -27,7 +28,9 @@ theorem descent (q p : Nat) (hq : 0 < q) (hpq : p * p = 2 * (q * q)) :
   have h3 : p * p % 2 = 0 := by
     rw [hpq]; exact Nat.mul_mod_right 2 _
   have h4 : p = 2 * (p / 2) := by
-    have := even_of_sq p h3; omega
+    have e := Nat.div_add_mod p 2
+    rw [even_of_sq p h3, Nat.add_zero] at e
+    exact e.symm
   have h5 : q * q = 2 * ((p / 2) * (p / 2)) := by
     have e : 2 * (p / 2) * (2 * (p / 2)) = 2 * (2 * ((p / 2) * (p / 2))) := by
       rw [Nat.mul_assoc, Nat.mul_left_comm (p / 2) 2 (p / 2)]
@@ -37,9 +40,13 @@ theorem descent (q p : Nat) (hq : 0 < q) (hpq : p * p = 2 * (q * q)) :
   have h6 : q * q % 2 = 0 := by
     rw [h5]; exact Nat.mul_mod_right 2 _
   have h7 : q = 2 * (q / 2) := by
-    have := even_of_sq q h6; omega
+    have e := Nat.div_add_mod q 2
+    rw [even_of_sq q h6, Nat.add_zero] at e
+    exact e.symm
   have h8 : 0 < q / 2 ∧ q / 2 < q := by
-    omega
+    refine ⟨Nat.pos_of_ne_zero fun h0 => ?_, Nat.div_lt_self hq (by decide)⟩
+    rw [h0, Nat.mul_zero] at h7
+    exact Nat.lt_irrefl 0 (h7 ▸ hq)
   have h9 : (p / 2) * (p / 2) = 2 * ((q / 2) * (q / 2)) := by
     have e : 2 * (q / 2) * (2 * (q / 2)) = 2 * (2 * ((q / 2) * (q / 2))) := by
       rw [Nat.mul_assoc, Nat.mul_left_comm (q / 2) 2 (q / 2)]
@@ -56,8 +63,7 @@ theorem no_sol_below : ∀ N q p : Nat, q < N → 0 < q → p * p ≠ 2 * (q * q
   | succ N ih =>
     intro q p hN hq hpq
     have d := descent q p hq hpq
-    have hlt : q / 2 < N := by
-      have := d.2.1; omega
+    have hlt : q / 2 < N := Nat.lt_of_lt_of_le d.2.1 (Nat.le_of_lt_succ hN)
     exact ih (q / 2) (p / 2) hlt d.1 d.2.2
 
 /-- [L1] ¬∃ q p, 0 < q ∧ p² = 2q². -/

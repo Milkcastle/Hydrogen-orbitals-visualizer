@@ -68,6 +68,13 @@ def render(spn: dict, meta: dict | None) -> str:
             mrows.append(['<td class="n">M3</td>', f"<td>{esc(a)} ⟹ {esc(b)}</td>", f'<td class="d">{esc(why)}</td>'])
         for w in meta.get("walls", []):
             mrows.append(['<td class="n">M4</td>', "<td>wall</td>", f"<td>{esc(w)}</td>"])
+        if "vector" in meta:
+            mrows.append(['<td class="n">M5</td>', "<td>vector</td>", f"<td>{esc(meta['vector'])}</td>"])
+        for u in meta.get("inductions", []):
+            mrows.append(['<td class="n">M2·Ind</td>', f"<td>{esc(u['decl'].split('.')[-1])}</td>",
+                          f'<td class="d">{esc(u["cls"])} : {esc(u["motive"])}</td>'])
+        for c in meta.get("caveats", []):
+            mrows.append(['<td class="n">!</td>', "<td>caveat</td>", f'<td class="d">{esc(c)}</td>'])
     out += ["<h2>M · meta</h2>", table(["#", "key", "value"], mrows)]
 
     # ── L1–L4 ────────────────────────────────────────────────
@@ -120,7 +127,9 @@ def main() -> int:
     ap.add_argument("-o", "--output", type=Path)
     a = ap.parse_args()
     spn = json.loads(a.input.read_text(encoding="utf-8"))
-    meta = json.loads(a.meta.read_text(encoding="utf-8")) if a.meta else None
+    meta = dict(spn["meta"].get("auto", {}))
+    if a.meta:  # 사람이 채운 값이 자동값을 덮어쓴다
+        meta.update(json.loads(a.meta.read_text(encoding="utf-8")))
     doc = render(spn, meta)
     if a.output:
         a.output.parent.mkdir(parents=True, exist_ok=True)

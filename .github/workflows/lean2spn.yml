@@ -23,11 +23,16 @@ jobs:
       - name: Build Lean2SPN
         run: lake build Lean2SPN
       - name: Check example and export SPN JSON
-        run: lake env lean Examples/Sqrt2.lean
+        run: |
+          lake env lean Examples/Sqrt2.lean
+          lake env lean Examples/Classes.lean > /dev/null
       - name: Render HTML
         run: python3 render/spn_render.py out/sqrt2.spn.json --meta Examples/Sqrt2.meta.json -o out/sqrt2.spn.html
-      - name: Show JSON
-        run: cat out/sqrt2.spn.json
+      - name: Show meta layer
+        run: |
+          for f in out/*.spn.json; do
+            python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(sys.argv[1], json.dumps(d['meta'], ensure_ascii=False, indent=1))" "$f"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: spn-sqrt2

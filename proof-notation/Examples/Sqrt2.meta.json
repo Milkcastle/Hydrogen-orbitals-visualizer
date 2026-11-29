@@ -1,15 +1,5 @@
 {
-  "class": "Π⁰₁   (Th ≡ ∀q ∀p≤2q. ¬(0<q ∧ p·p = 2·q·q))",
-  "min_theory": "IΣ₁   (Π₁-귀납 1회: no_sol_below)",
-  "ordinal": "ω^ω",
-  "chain": [
-    ["□_Lean Th", "□_IΣ₁ Th", "증명 번역 (수작업 대조, 기계 번역 아님)"],
-    ["Con(IΣ₁) ∧ □_IΣ₁ Th", "Th", "EA ⊢ Con(T) ↔ RFN_Π₁(T)  (Th ∈ Π₁)"],
-    ["PRA + TI(ω^ω)", "Con(IΣ₁)", "서수 분석 |IΣ₁| = ω^ω"],
-    ["PA", "Con(IΣ₁)", "PA ⊢ Con(IΣₙ), ∀n"],
-    ["PRA + TI(ε₀)", "Con(PA)", "Gentzen 1936"],
-    ["ZFC + ω 개의 도달불가능 기수", "Con(Lean)", "Carneiro 2019"]
-  ],
+  "chain_note": "M1–M5 는 Lean2SPN 이 자동 판정한다 (meta.auto). 이 파일의 키는 자동값을 덮어쓴다.",
   "walls": [
     "T ⊬ Con(T)   (T ∈ {IΣ₁, PA, ZFC, Lean})   ⇐ GL ⊢ ◇⊤ → ¬□◇⊤",
     "T ⊢ □φ → φ  ⟺  T ⊢ φ   (Löb)"

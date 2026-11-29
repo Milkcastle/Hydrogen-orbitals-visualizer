@@ -103,20 +103,32 @@ partial def classify (e : Expr) : MetaM (Option Lv) := do
       return some (a.imp c)
   | _ => return none
 
-/-- e 안의 모든 `Nat.rec` 동기. -/
-partial def recMotives (e : Expr) (acc : Array Expr := #[]) : Array Expr :=
-  let acc := if e.isApp && e.getAppFn.isConstOf ``Nat.rec && e.getAppNumArgs ≥ 1
-             then acc.push e.getAppArgs[0]! else acc
+/-- ℕ 귀납 소거자. `induction` 전술은 `Nat.rec` 이 아니라 `@[induction_eliminator]`
+    (예: `Nat.rec` 의 `n + 1` 판본)을 쓸 수 있으므로 이름 목록으로 잡는다. -/
+def natElims : List String :=
+  ["rec", "recAux", "recOn", "recAuxOn", "brecOn", "strongRec", "strongRecOn",
+   "strongRecOn'", "le_induction", "strong_induction_on", "case_strong_induction_on"]
+
+def isNatElim (e : Expr) : Bool :=
+  match e.getAppFn with
+  | .const n _ => n.getPrefix == `Nat && natElims.contains n.lastComponentAsString
+  | _ => false
+
+/-- e 안의 모든 ℕ 귀납 동기 (첫 인자 = motive). -/
+partial def recApps (e : Expr) (acc : Array Expr := #[]) : Array Expr :=
+  let acc := if e.isApp && isNatElim e && e.getAppNumArgs ≥ 1
+             then acc.push e else acc
   match e with
-  | .app f a => recMotives a (recMotives f acc)
-  | .lam _ t b _ | .forallE _ t b _ => recMotives b (recMotives t acc)
-  | .letE _ t v b _ => recMotives b (recMotives v (recMotives t acc))
-  | .mdata _ b => recMotives b acc
-  | .proj _ _ b => recMotives b acc
+  | .app f a => recApps a (recApps f acc)
+  | .lam _ t b _ | .forallE _ t b _ => recApps b (recApps t acc)
+  | .letE _ t v b _ => recApps b (recApps v (recApps t acc))
+  | .mdata _ b => recApps b acc
+  | .proj _ _ b => recApps b acc
   | _ => acc
 
 structure IndUse where
   decl   : String
+  elim   : String
   motive : String
   cls    : String     -- "Π1", "Δ₀", "unknown" …
   level  : Option Nat
@@ -163,9 +175,10 @@ def buildMeta (target : Name) (locals : Array Name) (badge : String) (axs : Arra
   let mut uses : Array IndUse := #[]
   for c in locals do
     if let some (.thmInfo t) := env.find? c then
-      for m in recMotives t.value do
-        let (cl, lvl, s) ← classifyMotive m
-        uses := uses.push { decl := c.toString, motive := s, cls := cl, level := lvl }
+      for app in recApps t.value do
+        let (cl, lvl, s) ← classifyMotive app.getAppArgs[0]!
+        uses := uses.push { decl := c.toString, elim := app.getAppFn.constName!.toString,
+                            motive := s, cls := cl, level := lvl }
   let known := uses.filterMap (·.level)
   let unknown := uses.any (·.level.isNone)
   let n := known.foldl max 0

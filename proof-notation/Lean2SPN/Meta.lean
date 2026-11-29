@@ -196,8 +196,10 @@ def buildMeta (target : Name) (locals : Array Name) (badge : String) (axs : Arra
     if let some (.thmInfo t) := env.find? c then
       for app in recApps env t.value do
         let (cl, lvl, s) ← classifyMotive app.getAppArgs[0]!
-        uses := uses.push { decl := c.toString, elim := app.getAppFn.constName!.toString,
-                            motive := s, cls := cl, level := lvl }
+        -- 부분 적용(f a₁ … aₖ)도 같은 소거자로 잡히므로 (decl, motive) 로 중복 제거
+        unless uses.any (fun u => u.decl == c.toString && u.motive == s) do
+          uses := uses.push { decl := c.toString, elim := app.getAppFn.constName!.toString,
+                              motive := s, cls := cl, level := lvl }
   let known := uses.filterMap (·.level)
   let unknown := uses.any (·.level.isNone)
   let n := known.foldl max 0

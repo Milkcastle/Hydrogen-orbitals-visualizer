@@ -109,21 +109,30 @@ def natElims : List String :=
   ["rec", "recAux", "recOn", "recAuxOn", "brecOn", "strongRec", "strongRecOn",
    "strongRecOn'", "le_induction", "strong_induction_on", "case_strong_induction_on"]
 
-def isNatElim (e : Expr) : Bool :=
+/-- 이름 목록에 있거나, ℕ 위 동기(`fun n : ℕ => …`)를 첫 인자로 받는 Nat.* 재귀자/정의. -/
+def isNatElim (env : Environment) (e : Expr) : Bool :=
   match e.getAppFn with
-  | .const n _ => n.getPrefix == `Nat && natElims.contains n.lastComponentAsString
+  | .const n _ =>
+    n.getPrefix == `Nat &&
+    (natElims.contains n.lastComponentAsString ||
+     ((match e.getAppArgs[0]?.map (·.consumeMData) with
+       | some (.lam _ ty _ _) => isNat ty
+       | _ => false) &&
+      (match env.find? n with
+       | some (.recInfo _) | some (.defnInfo _) => true
+       | _ => false)))
   | _ => false
 
 /-- e 안의 모든 ℕ 귀납 동기 (첫 인자 = motive). -/
-partial def recApps (e : Expr) (acc : Array Expr := #[]) : Array Expr :=
-  let acc := if e.isApp && isNatElim e && e.getAppNumArgs ≥ 1
+partial def recApps (env : Environment) (e : Expr) (acc : Array Expr := #[]) : Array Expr :=
+  let acc := if e.isApp && isNatElim env e && e.getAppNumArgs ≥ 1
              then acc.push e else acc
   match e with
-  | .app f a => recApps a (recApps f acc)
-  | .lam _ t b _ | .forallE _ t b _ => recApps b (recApps t acc)
-  | .letE _ t v b _ => recApps b (recApps v (recApps t acc))
-  | .mdata _ b => recApps b acc
-  | .proj _ _ b => recApps b acc
+  | .app f a => recApps env a (recApps env f acc)
+  | .lam _ t b _ | .forallE _ t b _ => recApps env b (recApps env t acc)
+  | .letE _ t v b _ => recApps env b (recApps env v (recApps env t acc))
+  | .mdata _ b => recApps env b acc
+  | .proj _ _ b => recApps env b acc
   | _ => acc
 
 structure IndUse where
@@ -175,7 +184,7 @@ def buildMeta (target : Name) (locals : Array Name) (badge : String) (axs : Arra
   let mut uses : Array IndUse := #[]
   for c in locals do
     if let some (.thmInfo t) := env.find? c then
-      for app in recApps t.value do
+      for app in recApps env t.value do
         let (cl, lvl, s) ← classifyMotive app.getAppArgs[0]!
         uses := uses.push { decl := c.toString, elim := app.getAppFn.constName!.toString,
                             motive := s, cls := cl, level := lvl }

@@ -38,7 +38,7 @@ def graphing_2D(psi, type=None, cmap='seismic', resol=0.05, list=None, size=12, 
         vmin = -max(-np.min(data), np.max(data))
         vmax = max(-np.min(data), np.max(data))
     
-    im = plt.imshow(data[int((0-zmin)/dz),:,:].T, vmin=vmin, vmax = vmax, extent=[zmin,zmax,zmin,zmax],cmap=cmap)
+    im = plt.imshow(data[int(round((0 - zmin) / dz)), :, :].T, vmin=vmin, vmax = vmax, extent=[zmin,zmax,zmin,zmax],cmap=cmap, origin='lower')
     plt.colorbar()
     sli = Slider(plt.axes([0.25, 0.025, 0.65, 0.03]), "Y", z[0], z[len(z)-1], valinit=0)
 
@@ -52,7 +52,7 @@ def graphing_2D(psi, type=None, cmap='seismic', resol=0.05, list=None, size=12, 
     ax.set_title(Title)
 
     def update(val):
-        index = int((sli.val-zmin) / dz)
+        index = min(max(int(round((sli.val - zmin) / dz)), 0), len(y) - 1)
         im.set_data(data[index,:,:].T)
         if title is None and list is not None:
             ax.set_title(f"Hybrid Orbital xz Slice (y={sli.val:.2f})")

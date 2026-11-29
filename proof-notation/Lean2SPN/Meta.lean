@@ -77,7 +77,7 @@ partial def classify (e : Expr) : MetaM (Option Lv) := do
     unless isNat args[0]! do return none
     match args[1]!.consumeMData with
     | .lam n ty b bi =>
-      withLocalDecl n bi ty fun x => do
+      return ← withLocalDecl n bi ty fun x => do
         let body := b.instantiate1 x
         let some a ← classify body | return none
         -- 유계: ∃ x, x < t ∧ ψ  (ψ 가 Δ₀)

@@ -110,17 +110,27 @@ def natElims : List String :=
    "strongRecOn'", "le_induction", "strong_induction_on", "case_strong_induction_on"]
 
 /-- 이름 목록에 있거나, ℕ 위 동기(`fun n : ℕ => …`)를 첫 인자로 받는 Nat.* 재귀자/정의. -/
+def lastStr : Name → String
+  | .str _ s => s
+  | _ => ""
+
+def firstArgIsNatMotive (e : Expr) : Bool :=
+  match e.getAppArgs[0]? with
+  | some a =>
+    match a.consumeMData with
+    | .lam _ ty _ _ => isNat ty
+    | _ => false
+  | none => false
+
 def isNatElim (env : Environment) (e : Expr) : Bool :=
   match e.getAppFn with
   | .const n _ =>
+    let kindOk := match env.find? n with
+      | some (.recInfo _) => true
+      | some (.defnInfo _) => true
+      | _ => false
     n.getPrefix == `Nat &&
-    (natElims.contains n.lastComponentAsString ||
-     ((match e.getAppArgs[0]?.map (·.consumeMData) with
-       | some (.lam _ ty _ _) => isNat ty
-       | _ => false) &&
-      (match env.find? n with
-       | some (.recInfo _) | some (.defnInfo _) => true
-       | _ => false)))
+    (natElims.contains (lastStr n) || (firstArgIsNatMotive e && kindOk))
   | _ => false
 
 /-- e 안의 모든 ℕ 귀납 동기 (첫 인자 = motive). -/

@@ -20,6 +20,7 @@ Lean2SPN: Lean 4 선언을 SPN(층위 증명 체계) JSON으로 추출한다.
   수학적 내용의 최소 강도가 아니다.
 -/
 import Lean
+import Lean2SPN.Meta
 
 namespace Lean2SPN
 open Lean Elab Command Meta
@@ -170,13 +171,16 @@ def build (target : Name) : MetaM Json := do
   let ((), (_, order)) := (localClosure env target).run ({}, #[])
   let decls ← order.mapM (mkDecl target)
   let axs ← collectAxioms target
+  let badge := badgeOf env target axs
+  let auto ← buildMeta target order badge axs
   return Json.mkObj [
-    ("format", Json.str "SPN/0.2"),
+    ("format", Json.str "SPN/0.3"),
     ("target", toJson target.toString),
     ("meta", Json.mkObj [
       ("kernel", Json.str "Lean 4 · CIC (impredicative Prop · inductive types · universes)"),
       ("axioms", toJson (axs.map (·.toString))),
-      ("badge", toJson (badgeOf env target axs))]),
+      ("badge", toJson badge),
+      ("auto", auto)]),
     ("decls", toJson decls)]
 
 syntax (name := spnCmd) "#spn " ident (" => " str)? : command

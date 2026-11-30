@@ -1,7 +1,0 @@
-{
-  "chain_note": "M1–M5 는 Lean2SPN 이 자동 판정한다 (meta.auto). 이 파일의 키는 자동값을 덮어쓴다.",
-  "walls": [
-    "T ⊬ Con(T)   (T ∈ {IΣ₁, PA, ZFC, Lean})   ⇐ GL ⊢ ◇⊤ → ¬□◇⊤",
-    "T ⊢ □φ → φ  ⟺  T ⊢ φ   (Löb)"
-  ]
-}
